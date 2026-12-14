@@ -158,6 +158,20 @@ def ingest(result, page, normalize, today):
         if warning:
             warnings.append(warning)
 
+    published = page.get('archived_final')
+    if published:
+        key = f"{published['code']}-{published['year']}"
+        card = archive.get(key)
+        if card is None:
+            warnings.append(f'{key}: опубликован финал, но нет сохранённой карточки турнира.')
+        elif published['date'] != card['final_date'] or date_key(published['date']) > today:
+            raise ValueError(f'{key}: дата финала расходится с сохранённой карточкой.')
+        else:
+            rows = final_rows(published['rows'], normalize, published['count'])
+            if not rows:
+                raise ValueError(f'{key}: некорректный состав опубликованного финала.')
+            card['rows'] = rows
+
     for card in archive.values():
         card['status'] = ('Завершён' if card['rows'] else
                           'Ожидаем итоги' if today > date_key(card['final_date']) else 'Идёт отбор')

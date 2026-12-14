@@ -421,13 +421,16 @@
   function pPlayer(name) {
     var qualifiers = playerQualifierResults(name), inter = interBlock(name), attendance = playerAttendance(name), p = PA[name];
     var season = p ? '<p><a href="#season/' + T[T.length - 1].year + '/' + profilePath(name).slice(9) + '">Итоги сезона игрока →</a></p>' : '';
-    var rating = p?.rating_now ? '<p class="sub">Рейтинг <b>' + fmt(p.rating_now) + '</b> · <a href="#rating/' + encodeURIComponent(name) + '">Результаты игрока</a></p>' : '';
+    var nextRating = D.rating_seasons?.['2027']?.rows.find(function (row) { return row.name === name; });
+    var nextLink = nextRating ? '<p><a href="#rating/2027/id:' + playerIds[name] + '">Рейтинг 2027 · ' + fmt(nextRating.rating) + ' очков →</a></p>' : '';
+    var rating = (p?.rating_now ? '<p class="sub">Рейтинг 2026 <b>' + fmt(p.rating_now) + '</b> · <a href="#rating/' + encodeURIComponent(name) + '">Результаты игрока</a></p>' : '') + nextLink;
     if (!p?.finals) return qualifiers || inter || attendance || rating
       ? '<p><a href="#players">← все игроки</a></p><h1 class="ph">' + avatar(name, 'lg') + '<span>' + esc(disp(name)) + '</span></h1>' + rating + season + attendance + qualifiers + inter
       : '<h1>Игрок не найден</h1>';
     var h = '<p><a href="#players">← все игроки</a></p><h1 class="ph">' + avatar(name, 'lg') + '<span>' + esc(disp(name)) + '</span></h1><div class="pact"><a class="btn ghost" href="#compare/' + encodeURIComponent(name) + '">⚖ Сравнить</a><button class="btn ghost" type="button" id="pprint">🖨 Печать / PDF</button><button class="btn ghost" type="button" id="pshare">🖼 Картинкой</button><span class="note" id="pmsg"></span></div>';
     var bg = badges(name);
     var field = fieldStats(p.list);
+    h += nextLink;
     h += '<p class="sub">' + p.finals + ' финал(ов) в базе · лучшее место ' + Math.min.apply(null, p.places) + ' · среднее место ' + f1(p.avg_place) + '</p>';
     if (field.n) h += '<p class="sub">В среднем обыграно <b>' + percent(field.pct) + '</b> соперников за ' + field.n + ' финал(ов).' + tip('В каждом финале делим число соперников ниже игрока на число всех его соперников, затем усредняем по финалам.') + '</p>';
     h += season;
@@ -828,6 +831,7 @@
     return h + '<div class="cardlist">' + rows.map(function (row) {
       var days = Object.entries(row.days).map(function (entry) { return 'день ' + entry[0] + ' — ' + entry[1] + ' строк'; });
       if (row.final_count) days.push('финальный протокол — ' + row.final_count + ' строк');
+      if (row.published_final) days.push(row.published_final.code + ' · финал — ' + row.published_final.count + ' участников');
       if (row.archive_count) days.push((row.archive_title || 'Архив источника') + ' — ' + row.archive_count + ' строк');
       var ratings = Object.entries(row.rating_rows || {}).map(function (entry) { return 'день ' + entry[0] + ' — ' + entry[1]; });
       var accepted = row.accepted?.map(function (item) {
@@ -836,6 +840,9 @@
       return '<article class="card journal-card"><h3>' + esc(row.title || 'Снимок источника') + '</h3><p class="note">' + esc(row.fetched) + ' · <a href="' + esc(row.source) + '">Источник</a></p>' +
         (days.length ? '<p>В источнике — ' + esc(days.join(' · ')) + '</p>' : '') +
         (ratings.length ? '<p>Опубликованные дельты рейтинга — ' + esc(ratings.join(' · ')) + '</p>' : '') +
+        (Object.keys(row.seasons || {}).length ? '<p>Снимки рейтинга — ' + esc(Object.entries(row.seasons).map(function (entry) {
+          return entry[0] + ' · ' + entry[1] + ' игроков';
+        }).join(' · ')) + '</p>' : '') +
         (accepted ? '<p>Принято — ' + (accepted.length ? esc(accepted.join(' · ')) : 'игровых изменений нет') + '</p>' : '') +
         (row.warnings.length ? '<ul class="neg">' + row.warnings.map(function (warning) { return '<li>' + esc(warning) + '</li>'; }).join('') + '</ul>' : '') + '</article>';
     }).join('') + '</div>';
@@ -952,9 +959,45 @@
     var full = matches && idx.length >= K;
     return { s: s, idx: idx, counted: counted, matches: matches, sum: sum, audit: audit, full: full, min: full ? s[idx[K - 1]].pts : 0, nextOut: full && idx.length > K ? s[idx[K]].pts : null, n: s.length };
   }
-  function ratingList() { return allPlayers().filter(function (p) { return p.rating_now; }).sort(function (a, b) { return b.rating_now - a.rating_now; }); }
+  function ratingList() { return allPlayers().filter(function (p) { return p.rating_now; }).sort(function (a, b) {
+    return b.rating_now - a.rating_now || (a.rating_rank || Infinity) - (b.rating_rank || Infinity);
+  }); }
   var rq = '';
-  function pRating(name) {
+  function pRating(yearOrName, selectedName) {
+    var seasons = D.rating_seasons || {}, explicit = /^20\d{2}$/.test(yearOrName || '');
+    var year = explicit ? yearOrName : '2026', name = explicit ? selectedName : yearOrName;
+    var season = seasons[year], tabs = Object.keys(seasons).sort().map(function (y) {
+      return '<a class="' + (y === year ? 'on' : '') + '" href="#rating/' + y + '">' + y + '</a>';
+    }).join('');
+    var h = '<div class="subtabs" aria-label="Сезон рейтинга">' + tabs + '</div>';
+    if (season) {
+      h += '<p class="note">Рейтинговый сезон ' + year + ' · снимок от ' + esc(season.fetched) +
+        ' · <a href="' + esc(season.source) + '">Источник</a></p>';
+      h += season.honorary.map(function (row) {
+        return '<div class="card honorary"><b>👑 ' + link(row.name) + '</b><span>Почётная строка</span></div>';
+      }).join('');
+    }
+    if (year === '2026') return h + pRating2026(name);
+    if (!season) return h + '<h1>Рейтинг ' + esc(year) + '</h1><p class="note">Нет опубликованного снимка.</p>';
+    h += '<h1>Рейтинг ' + esc(year) + '</h1><p class="sub">Сезон начинается с декабрьской межсезонки 2026. Итоги опубликованы организатором.</p>';
+    var selected = season.rows.find(function (r) { return r.name === name; });
+    if (selected) {
+      h += '<h2>' + plink(name) + '</h2><div class="grid g4">' + kpi(selected.rating, 'текущий итог') +
+        kpi(selected.before, 'перед последним обновлением') + kpi(sgn(selected.addition), 'изменение') +
+        kpi(selected.visits, 'участий в рейтинговых событиях') + '</div>';
+      return h + '<p><a href="#rating/' + year + '">← все игроки сезона</a></p>';
+    }
+    h += '<div class="srch"><input id="rq" type="search" placeholder="Найти игрока" aria-label="Поиск игрока в рейтинге" value="' + esc(rq) + '"></div>';
+    var rows = season.rows.filter(function (r) { return (r.name + ' ' + disp(r.name)).toLowerCase().includes(rq.toLowerCase()); });
+    h += '<div class="tw"><table class="dtab"><thead><tr><th>№</th><th class="l">Игрок</th><th>Итог</th><th>Изменение</th></tr></thead><tbody>';
+    h += rows.map(function (r) {
+      return '<tr><td>' + (season.rows.indexOf(r) + 1) + '</td><td class="l"><a href="#rating/' + year + '/id:' +
+        playerIds[r.name] + '">' + esc(disp(r.name)) + '</a></td><td>' + fmt(r.rating) + '</td><td>' + sgn(r.addition) + '</td></tr>';
+    }).join('');
+    if (!rows.length) h += '<tr><td colspan="4">Игроки не найдены</td></tr>';
+    return h + '</tbody></table></div>';
+  }
+  function pRating2026(name) {
     var list = ratingList(), K = D.rating_top;
     if (name && PA[name] && PA[name].rating_now) return pRatingOne(name, list);
     if (!list.length) return '<h1>Рейтинг клуба</h1><p class="note">Пока нет данных рейтинга.</p>';
@@ -1393,12 +1436,12 @@
     try {
       arg = decodeURIComponent((tab === 'fun' ? parts[2] : parts[1]) || '') || null;
       if (tab === 'players' || tab === 'rating' || tab === 'compare') arg = playerName(arg);
-      if (tab === 'compare' || tab === 'season') second = playerName(decodeURIComponent(parts[2] || ''));
+      if (tab === 'compare' || tab === 'season' || tab === 'rating') second = playerName(decodeURIComponent(parts[2] || ''));
     } catch (error) {
       app.innerHTML = '<h1>Некорректная ссылка</h1><p><a href="#overview">Перейти на главную</a></p>';
       return;
     }
-    var pages = { overview: pOverview, tournaments: function () { return pTournaments(arg); }, players: function () { return pPlayers(arg); }, fun: function () { return pInteresting(sub, arg); }, rating: function () { return pRating(arg); }, season: function () { return pSeason(arg, second); }, fame: pFame, heat: pHeat, inter: function () { return pInter(arg); }, compare: function () { return pCompare(arg, second); }, report: function () { return pReport(arg); }, data: pData };
+    var pages = { overview: pOverview, tournaments: function () { return pTournaments(arg); }, players: function () { return pPlayers(arg); }, fun: function () { return pInteresting(sub, arg); }, rating: function () { return pRating(arg, second); }, season: function () { return pSeason(arg, second); }, fame: pFame, heat: pHeat, inter: function () { return pInter(arg); }, compare: function () { return pCompare(arg, second); }, report: function () { return pReport(arg); }, data: pData };
     var filterApplies = tab === 'overview' || tab === 'heat' || (tab === 'players' && !arg) ||
       (tab === 'fun' && (sub === 'awards' || sub === 'metrics'));
     document.getElementById('fbtn').hidden = !filterApplies;

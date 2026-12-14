@@ -3,6 +3,7 @@
 Запуск (из папки site):   python fetch_site.py    затем    python build_data.py
 Читается только публичный script.js страницы (данные дня, охота, добавки к рейтингу)."""
 import urllib.request, re, json, os, datetime
+from source_adapter import parse_sandy_final, parse_seasons
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 URL = 'https://shurikshilkin.github.io/turnir-results/'
@@ -54,6 +55,8 @@ def parse_page(html, js):
                previous_count=int(previous_count.group(1)) if previous_count else None,
                previous_title=previous.group(1).strip() if previous else '',
                previous_rows=arrays.get('previousTournamentResults', []))
+    res['rating_seasons'] = parse_seasons(arrays, js)
+    res['archived_final'] = parse_sandy_final(arrays, js)
     return res
 
 

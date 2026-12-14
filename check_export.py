@@ -16,6 +16,20 @@ def check(result):
     cutoff = result['attendance_core'].get('cutoff')
     require({name for name, p in result['players'].items() if p.get('rating_now')} <= directory.keys(),
             'В рейтинге есть игрок без ID.')
+    for year, season in result.get('rating_seasons', {}).items():
+        names = [r['name'] for r in season['rows'] + season['honorary']]
+        require(len(set(names)) == len(names), f'Рейтинг {year}: дубли имён.')
+        require(set(names) <= directory.keys(), f'Рейтинг {year}: игрок без ID.')
+        for row in season['rows']:
+            if year == '2026':
+                require(result['players'][row['name']]['rating_now'] == row['rating'],
+                        f"Рейтинг {year}: итог «{row['name']}» расходится с источником.")
+            if 'before' in row:
+                require(row['rating'] == row['before'] + row['addition'],
+                        f'Рейтинг {year}: неверно сложены снимок и дельта.')
+    for row in result.get('rating_seasons', {}).get('2026', {}).get('honorary', []):
+        require(result['players'][row['name']].get('rating_now') is None,
+                'Почётная строка попала в числовой рейтинг.')
     for name, audit in result.get('rating_audit', {}).get('players', {}).items():
         rating = result['players'][name]['rating_now']
         require(abs(rating - audit['known_total'] - audit['difference']) < 0.01,

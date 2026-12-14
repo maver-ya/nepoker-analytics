@@ -28,6 +28,8 @@ def summarize_snapshots(snapshots):
         journal.append(dict(source=source, fetched=fetched, title=page['title'],
                             days=day_count, final_count=len(page.get('final_rows', [])),
                             archive_title=page.get('previous_title'), archive_count=len(page.get('previous_rows', [])),
+                            published_final=page.get('archived_final'),
+                            seasons={year: len(season['rows']) for year, season in page.get('rating_seasons', {}).items()},
                             rating_rows={str(k): len(v) for k, v in page.get('rating_add', {}).items() if v},
                             warnings=warnings, accepted=accepted))
     journal.sort(key=lambda row: datetime.strptime(row['fetched'].split()[0], '%d.%m.%Y').strftime('%Y%m%d')

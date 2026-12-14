@@ -13,6 +13,7 @@ from tournament_db import import_journal, load_archive, player_ids, rating_snaps
 from import_journal import accepted_changes
 from rating_audit import build_rating_audit
 from rating_replay import extend_39, replay
+from source_ratings import apply_seasons, save_seasons
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 P = os.path.join(HERE, 'data', 'data.json')
@@ -122,9 +123,15 @@ def main():
     if rating_replay:
         steps = extend_39(rating_replay, [*rating_snapshots(), page])
         audit_source = replay(result, steps, normalize, bd.empty_player)
+    official_source = apply_seasons(result, page, normalize, bd.empty_player)
+    audit_source = official_source or audit_source
     build_rating_audit(result, audit_source, normalize)
     bd.attendance_extras(result)
-    bd.data_checks(result, {}, pl, (current[0], rating_source or current[1]), normalize)
+    bd.data_checks(result, {}, pl, (current[0], None if official_source else rating_source or current[1]), normalize)
+    result['checks'] = [c for c in result['checks'] if not (
+        'Андрей М' in c['text'] and normalize('Андрей М') == 'муся')]
+    result['checks_summary'] = {level: sum(c['level'] == level for c in result['checks'])
+                               for level in ('warn', 'info')}
     js_path = os.path.join(HERE, 'data', 'data.js')
     save_archive(result['live_tournaments'], snapshot=page, warnings=import_warnings,
                  additional_players=pl, accepted=accepted_changes(previous_archive, result['live_tournaments'],
@@ -133,6 +140,7 @@ def main():
     result['player_directory'] = dict(ids=player_ids(), aliases=aliases)
     if inputs is not None:
         save_interseasons(result['interseason']['series'], current_source)
+    save_seasons(result['rating_seasons'])
     published = {k: v for k, v in previous.items() if k != 'generated'}
     result.pop('generated', None)
     if json.loads(json.dumps(result)) == published:

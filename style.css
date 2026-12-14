@@ -571,6 +571,8 @@ td.l a.pa .av{margin-right:0}
 .season-player-picker .note:empty{display:none}
 .journal-card p{margin:4px 0}
 .journal-card ul{margin:8px 0 0;padding-left:20px}
+.honorary{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0;border-color:var(--gold)}
+.honorary span{color:var(--mute)}
 .day-heading{scroll-margin-top:110px}
 .hbtn[hidden]{display:none}
 @media (max-width:360px){
