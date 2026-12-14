@@ -37,7 +37,9 @@
   function render(data) {
     var rows = roster(data);
     var h = '<section class="ff-hero"><span class="ff-eyebrow">неПокер · Циферблат · 19 декабря 2026</span><h1>Год сыгран.<br>Финал впереди.</h1><p>19 лучших по рейтингу. Один действующий чемпион. Один новый трофей.</p><p>Никита Yellow возвращается защищать титул. Семён идёт после двух побед подряд. Богдан привёз первое место рейтинга. Остальным тоже есть что предъявить за столом.</p><a class="ff-jump" href="#ff2026/cards">Знакомимся с участниками ↓</a></section>';
-    h += '<p class="note">Состав по рейтингу 2026 и чемпионской квоте. Статистика карточек — финальные турниры 2026, включая однодневные. Факты 2025 года подписаны отдельно. Каждый PNG — 1080 × 1350.</p><div class="ff-grid" id="ff-cards">';
+    h += '<p class="note">Состав по рейтингу 2026 и чемпионской квоте. Статистика карточек — финальные турниры 2026, включая однодневные. Факты 2025 года подписаны отдельно. Каждый PNG — 1080 × 1350.</p>' +
+      '<button class="btn" type="button" id="ff-download-all">Скачать все 20 карточек · ZIP</button>' +
+      '<p class="note" role="status" id="ff-status"></p><div class="ff-grid" id="ff-cards">';
     rows.forEach(function (row, i) {
       var story = stories[row.name], p = data.players[row.name];
       var runs = (p?.list || []).filter(function (r) { return data.tournaments.find(function (t) { return t.id === r.t; })?.year === 2026; });
@@ -51,9 +53,9 @@
         '<p class="ff-fact">' + esc(story[1]) + '</p><p class="ff-joke">' + esc(story[2]) + '</p><div class="ff-bottom">неПокер ♠ <span>19.12.2026</span></div></div>' +
         '<div class="ff-actions"><a href="#players/id:' + data.player_directory.ids[row.name] + '">Профиль игрока</a><button type="button" class="chip" data-ff-png="' + i + '">Скачать PNG</button></div></article>';
     });
-    return h + '</div><p class="note" role="status" id="ff-status"></p>';
+    return h + '</div>';
   }
-  function download(data, index) {
+  function cardBlob(data, index) {
     var row = roster(data)[index], story = stories[row.name] || ['Твой финал года', 'В числе лучших по рейтингу 2026.', 'Следующий ход — за тобой.'];
     var cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350;
     var c = cv.getContext('2d'), palette = colors[index % colors.length], dark = palette[1];
@@ -84,18 +86,105 @@
     text(story[2], 32, 500, 64, Math.max(y + 24, 1050), 950, 43);
     text('неПокер ♠', 30, 850, 64, 1285, 600, 38);
     text('19.12.2026', 28, 700, 820, 1285, 240, 38);
-    cv.toBlob(function (blob) {
-      if (!blob) { document.getElementById('ff-status').textContent = 'Не удалось создать PNG.'; return; }
-      var url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = 'ff2026-' + (index + 1) + '.png';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-      document.getElementById('ff-status').textContent = 'PNG карточки «' + row.name + '» готов.';
-    }, 'image/png');
+    return new Promise(function (resolve, reject) {
+      cv.toBlob(function (blob) {
+        if (blob) resolve(blob);
+        else reject(new Error('Не удалось создать PNG.'));
+      }, 'image/png');
+    });
+  }
+  function saveBlob(blob, filename) {
+    var url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }
+  function status(message) {
+    var element = document.getElementById('ff-status');
+    if (element) element.textContent = message;
+  }
+  function zipFiles(files) {
+    // PNG is already compressed. ZIP method 0 stores the exact image bytes.
+    var table = new Uint32Array(256);
+    for (var i = 0; i < 256; i++) {
+      var value = i;
+      for (var bit = 0; bit < 8; bit++) value = (value >>> 1) ^ ((value & 1) ? 0xedb88320 : 0);
+      table[i] = value;
+    }
+    var parts = [], directory = [], offset = 0, directorySize = 0;
+    files.forEach(function (file) {
+      var name = new TextEncoder().encode(file.name), bytes = file.bytes, crc = 0xffffffff;
+      for (var i = 0; i < bytes.length; i++) crc = (crc >>> 8) ^ table[(crc ^ bytes[i]) & 255];
+      crc = (crc ^ 0xffffffff) >>> 0;
+      var local = new Uint8Array(30 + name.length), header = new DataView(local.buffer);
+      header.setUint32(0, 0x04034b50, true);
+      header.setUint16(4, 20, true);
+      header.setUint16(12, ((2026 - 1980) << 9) | (12 << 5) | 19, true);
+      header.setUint32(14, crc, true);
+      header.setUint32(18, bytes.length, true);
+      header.setUint32(22, bytes.length, true);
+      header.setUint16(26, name.length, true);
+      local.set(name, 30);
+      var central = new Uint8Array(46 + name.length), entry = new DataView(central.buffer);
+      entry.setUint32(0, 0x02014b50, true);
+      entry.setUint16(4, 20, true);
+      entry.setUint16(6, 20, true);
+      entry.setUint16(14, header.getUint16(12, true), true);
+      entry.setUint32(16, crc, true);
+      entry.setUint32(20, bytes.length, true);
+      entry.setUint32(24, bytes.length, true);
+      entry.setUint16(28, name.length, true);
+      entry.setUint32(42, offset, true);
+      central.set(name, 46);
+      parts.push(local, bytes);
+      directory.push(central);
+      offset += local.length + bytes.length;
+      directorySize += central.length;
+    });
+    var end = new Uint8Array(22), record = new DataView(end.buffer);
+    record.setUint32(0, 0x06054b50, true);
+    record.setUint16(8, files.length, true);
+    record.setUint16(10, files.length, true);
+    record.setUint32(12, directorySize, true);
+    record.setUint32(16, offset, true);
+    return new Blob([...parts, ...directory, end], { type: 'application/zip' });
+  }
+  var archiveBusy = false;
+  async function downloadAll(data) {
+    if (archiveBusy) return;
+    archiveBusy = true;
+    var button = document.getElementById('ff-download-all');
+    if (button) button.disabled = true;
+    try {
+      var files = [], rows = roster(data);
+      for (var i = 0; i < rows.length; i++) {
+        status('Готовим карточки — ' + (i + 1) + ' из ' + rows.length);
+        var blob = await cardBlob(data, i);
+        files.push({ name: 'ff2026-' + (i + 1) + '.png', bytes: new Uint8Array(await blob.arrayBuffer()) });
+      }
+      saveBlob(zipFiles(files), 'nepoker-finalists-2026.zip');
+      status('Архив с 20 PNG-карточками готов.');
+    } catch (error) {
+      status('Не удалось собрать архив. Попробуйте ещё раз.');
+    } finally {
+      archiveBusy = false;
+      var current = document.getElementById('ff-download-all');
+      if (current) current.disabled = false;
+    }
   }
   document.addEventListener('click', function (event) {
+    if (event.target.closest('#ff-download-all')) {
+      downloadAll(window.NEPOKER);
+      return;
+    }
     var button = event.target.closest('[data-ff-png]');
-    if (button) download(window.NEPOKER, Number(button.dataset.ffPng));
+    if (button) {
+      var index = Number(button.dataset.ffPng);
+      cardBlob(window.NEPOKER, index).then(function (blob) {
+        saveBlob(blob, 'ff2026-' + (index + 1) + '.png');
+        status('PNG карточки готов.');
+      }).catch(function () { status('Не удалось создать PNG. Попробуйте ещё раз.'); });
+    }
   });
   window.Finalists2026 = { render: render };
 })();
