@@ -25,11 +25,19 @@ def load_revisions(read):
         changes = data['ratingAdditionsAfter' + suffix]
         if not rows or {r['name'] for r in rows} != {r['name'] for r in changes}:
             raise ValueError(f'{ref}: таблица участников и рейтинговые дельты расходятся.')
+        players = []
+        score_field = 'win' if interseason else 'total'
+        for i, row in enumerate(rows, 1):
+            player = dict(name=row['name'], place=row.get('place', i), extra=row.get('extra', 0))
+            if score_field in row:
+                tied = [j for j, other in enumerate(rows, 1) if other.get(score_field) == row[score_field]]
+                if len(tied) > 1:
+                    player['tied_places'] = tied
+            players.append(player)
         steps.append(dict(
             date=date, label=label, url=f'{SOURCE}/blob/{ref}/script.js',
             k=k, interseason=interseason, before=data['ratingBeforeFinal'], changes=changes,
-            players=[dict(name=r['name'], place=r.get('place', i), extra=r.get('extra', 0))
-                     for i, r in enumerate(rows, 1)],
+            players=players,
         ))
     return steps
 
@@ -86,6 +94,13 @@ def replay(result, steps, normalize, empty_player):
             threshold = known[limit - 1] if len(known) >= limit else 0
             divisor = log(row['extra'] / 1000 + 2.718) if step['interseason'] else 1
             points = floor(sqrt(count * step['k'] / row['place']) / divisor + 0.5)
+            # Rows tied on the game result may have a different published rating order.
+            # Accept a point value only if the published delta uniquely determines it.
+            candidates = {floor(sqrt(count * step['k'] / place) / divisor + 0.5)
+                          for place in row.get('tied_places', [row['place']])}
+            confirmed = {value for value in candidates if max(0, value - threshold) == delta[name]}
+            if len(confirmed) == 1:
+                points = confirmed.pop()
             predicted = max(0, points - threshold)
             reason = excluded.get(name)
             if reason is None and (sum(known[:limit]) != before.get(name, 0) or predicted != delta[name]):
