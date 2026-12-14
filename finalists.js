@@ -39,7 +39,12 @@
     var h = '<section class="ff-hero"><span class="ff-eyebrow">неПокер · Циферблат · 19 декабря 2026</span><h1>Год сыгран.<br>Финал впереди.</h1><p>19 лучших по рейтингу. Один действующий чемпион. Один новый трофей.</p><p>Никита Yellow возвращается защищать титул. Семён идёт после двух побед подряд. Богдан привёз первое место рейтинга. Остальным тоже есть что предъявить за столом.</p><a class="ff-jump" href="#ff2026/cards">Знакомимся с участниками ↓</a></section>';
     h += '<p class="note">Состав по рейтингу 2026 и чемпионской квоте. Статистика карточек — финальные турниры 2026, включая однодневные. Факты 2025 года подписаны отдельно. Каждый PNG — 1080 × 1350.</p>' +
       '<button class="btn" type="button" id="ff-download-all">Скачать все 20 карточек · ZIP</button>' +
-      '<p class="note" role="status" id="ff-status"></p><div class="ff-grid" id="ff-cards">';
+      '<p class="note" role="status" id="ff-status"></p>' +
+      '<section class="ff-poster"><h2>Все участники на одной афише</h2>' +
+      '<canvas id="ff-poster" width="1600" height="2000" role="img" aria-label="' +
+      esc('Финал финалистов, 19 декабря 2026. Участники: ' + rows.map(function (row) { return data.display[row.name] || row.name; }).join(', ')) +
+      '"></canvas><button type="button" class="btn" id="ff-poster-download">Скачать афишу · PNG</button>' +
+      '<p class="note">1600 × 2000 · все 20 участников</p></section><div class="ff-grid" id="ff-cards">';
     rows.forEach(function (row, i) {
       var story = stories[row.name], p = data.players[row.name];
       var runs = (p?.list || []).filter(function (r) { return data.tournaments.find(function (t) { return t.id === r.t; })?.year === 2026; });
@@ -98,6 +103,48 @@
     a.href = url; a.download = filename;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }
+  function posterCanvas(data, canvas) {
+    var cv = canvas || document.createElement('canvas');
+    cv.width = 1600; cv.height = 2000;
+    var c = cv.getContext('2d'), rows = roster(data), lime = '#c5ff00', purple = '#251047';
+    c.fillStyle = purple; c.fillRect(0, 0, 1600, 2000);
+    c.fillStyle = lime; c.fillRect(0, 0, 1600, 610);
+    c.fillStyle = '#251047'; c.globalAlpha = .10;
+    for (var i = 0; i < 4; i++) {
+      c.beginPath(); c.arc(1580, 30, 470 - i * 75, 0, Math.PI * 2); c.fill();
+    }
+    c.globalAlpha = 1;
+    function text(value, x, y, size, weight, color, width) {
+      c.fillStyle = color;
+      c.font = weight + ' ' + size + 'px system-ui, sans-serif';
+      while (width && c.measureText(value).width > width && size > 22) {
+        size--; c.font = weight + ' ' + size + 'px system-ui, sans-serif';
+      }
+      c.fillText(value, x, y);
+    }
+    text('неПокер / ЦИФЕРБЛАТ', 80, 90, 32, 800, purple);
+    text('ФИНАЛ', 70, 260, 160, 950, purple, 1440);
+    text('ФИНАЛИСТОВ', 74, 405, 146, 950, purple, 1440);
+    text('19 ДЕКАБРЯ 2026', 80, 520, 52, 850, purple);
+    text('19 лучших рейтинга + действующий чемпион', 80, 680, 38, 750, lime, 1440);
+    rows.forEach(function (row, i) {
+      var column = i < 10 ? 0 : 1, index = i % 10, x = 80 + column * 760, y = 790 + index * 100;
+      var label = data.display[row.name] || row.name, badge = row.rank ? String(row.rank).padStart(2, '0') : '★';
+      c.fillStyle = row.rank ? '#a78bfa' : lime;
+      c.fillRect(x, y - 45, 70, 58);
+      text(badge, x + 12, y - 2, 33, 850, purple);
+      text(label, x + 92, y, 39, 800, row.rank ? '#f5ecff' : lime, 590);
+      c.strokeStyle = '#604879'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(x, y + 32); c.lineTo(x + 680, y + 32); c.stroke();
+    });
+    text('★ Никита Yellow — победитель Финала финалистов 2025', 80, 1860, 30, 650, '#ff8cc6', 1440);
+    text('Год сыгран. Финал впереди.', 80, 1940, 44, 850, lime, 1440);
+    return cv;
+  }
+  function setup(data) {
+    var canvas = document.getElementById('ff-poster');
+    if (canvas) posterCanvas(data, canvas);
   }
   function status(message) {
     var element = document.getElementById('ff-status');
@@ -173,6 +220,14 @@
     }
   }
   document.addEventListener('click', function (event) {
+    if (event.target.closest('#ff-poster-download')) {
+      posterCanvas(window.NEPOKER).toBlob(function (blob) {
+        if (!blob) { status('Не удалось создать афишу. Попробуйте ещё раз.'); return; }
+        saveBlob(blob, 'nepoker-finalists-2026-poster.png');
+        status('Афиша с 20 участниками готова.');
+      }, 'image/png');
+      return;
+    }
     if (event.target.closest('#ff-download-all')) {
       downloadAll(window.NEPOKER);
       return;
@@ -186,5 +241,5 @@
       }).catch(function () { status('Не удалось создать PNG. Попробуйте ещё раз.'); });
     }
   });
-  window.Finalists2026 = { render: render };
+  window.Finalists2026 = { render: render, setup: setup };
 })();

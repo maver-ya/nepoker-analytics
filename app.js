@@ -1454,6 +1454,7 @@
     app.classList.toggle('noanim', keep === true);
     app.classList.add('enter'); clearTimeout(route.enterT); route.enterT = setTimeout(function () { app.classList.remove('enter'); }, 1500);
     app.innerHTML = (pages[tab] || pOverview)();
+    if (tab === 'ff2026') window.Finalists2026.setup(D);
     document.querySelectorAll('#nav a').forEach(function (a) { a.classList.toggle('on', a.dataset.t === tab); });
     var mre = document.getElementById('more'); if (mre) mre.classList.toggle('has-on', !!document.querySelector('#moremenu a.on'));
     if (tab === 'players' && !arg) { renderPT(); var qi = document.getElementById('q'); qi.addEventListener('input', function () { q = qi.value; renderPT(); }); }

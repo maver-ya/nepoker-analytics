@@ -597,6 +597,8 @@ td.l a.pa .av{margin-right:0}
 .ff-teaser{display:grid;gap:6px;padding:20px 24px;margin:0 0 16px;border-radius:16px;background:#c5ff00;color:#251047;text-decoration:none}
 .ff-teaser b{font-size:22px;line-height:1.15}
 .ff-teaser span{font-size:14px}
+.ff-poster{margin:24px 0 32px}
+.ff-poster canvas{display:block;width:100%;max-width:720px;height:auto;border-radius:16px;margin:12px auto 16px}
 @media(max-width:640px){
  .ff-grid{grid-template-columns:minmax(0,1fr)}
  .ff-hero{padding:26px 20px}
