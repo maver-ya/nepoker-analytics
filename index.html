@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>неПокер: аналитика турниров</title>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('np_theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
-<link rel="stylesheet" href="style.css?v=68">
+<link rel="stylesheet" href="style.css?v=70">
 <!-- Yandex.Metrika counter -->
 <script type="text/javascript">
     (function(m,e,t,r,i,k,a){
@@ -38,6 +38,7 @@
           <a href="#compare" data-t="compare">Сравнение</a>
           <a href="#fame" data-t="fame">Зал славы</a>
           <a href="#season" data-t="season">Итоги сезона</a>
+          <a href="#ff2026" data-t="ff2026">Финал финалистов</a>
           <a href="#report" data-t="report">Отчёт</a>
           <a href="#data" data-t="data">О данных</a>
         </div>
@@ -53,6 +54,7 @@
 <main class="wrap" id="app" aria-live="polite"></main>
 <footer class="wrap foot"><span id="foot">Данные: таблицы турниров и рейтинг клуба. Места в финалах восстановлены из очков рейтинга.</span><span>Обновление: <code>python build_data.py</code></span></footer>
 <script src="data/data.js?v=69"></script>
-<script src="app.js?v=68"></script>
+<script src="finalists.js?v=70"></script>
+<script src="app.js?v=70"></script>
 </body>
 </html>

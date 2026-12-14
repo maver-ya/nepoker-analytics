@@ -256,7 +256,7 @@
     var t = TA[TA.length - 1], rows = t.top || t.rows.slice(0, 3);
     var h = '<section class="hero"><span class="eyebrow">Последний турнир</span><h1>' + esc(t.title) + '</h1><p class="sub" style="margin:0">финал ' + esc(t.final_date || '') + ' · ' + t.finalists + ' финалистов</p>' + podium(rows) +
       '<div class="hero-links"><a class="btn" href="#tournaments/' + t.id + '">Результаты и график</a><a class="btn ghost" href="#report/' + t.id + '">Автоотчёт</a></div></section>';
-    h = liveTournaments.map(liveCard).join('') + h;
+    h = '<a class="ff-teaser" href="#ff2026"><b>19 декабря · Финал финалистов</b><span>20 участников. У каждого своя история. Знакомимся →</span></a>' + liveTournaments.map(liveCard).join('') + h;
     h += filterBar();
     // лидеры рейтинга + межсезонка
     var lead = Object.keys(PA).filter(function (n) { return PA[n].rating_now; }).sort(function (x, y) { return PA[y].rating_now - PA[x].rating_now; }).slice(0, 5), mx = lead.length ? PA[lead[0]].rating_now : 1;
@@ -1441,7 +1441,7 @@
       app.innerHTML = '<h1>Некорректная ссылка</h1><p><a href="#overview">Перейти на главную</a></p>';
       return;
     }
-    var pages = { overview: pOverview, tournaments: function () { return pTournaments(arg); }, players: function () { return pPlayers(arg); }, fun: function () { return pInteresting(sub, arg); }, rating: function () { return pRating(arg, second); }, season: function () { return pSeason(arg, second); }, fame: pFame, heat: pHeat, inter: function () { return pInter(arg); }, compare: function () { return pCompare(arg, second); }, report: function () { return pReport(arg); }, data: pData };
+    var pages = { overview: pOverview, tournaments: function () { return pTournaments(arg); }, players: function () { return pPlayers(arg); }, fun: function () { return pInteresting(sub, arg); }, rating: function () { return pRating(arg, second); }, season: function () { return pSeason(arg, second); }, ff2026: function () { return window.Finalists2026.render(D); }, fame: pFame, heat: pHeat, inter: function () { return pInter(arg); }, compare: function () { return pCompare(arg, second); }, report: function () { return pReport(arg); }, data: pData };
     var filterApplies = tab === 'overview' || tab === 'heat' || (tab === 'players' && !arg) ||
       (tab === 'fun' && (sub === 'awards' || sub === 'metrics'));
     document.getElementById('fbtn').hidden = !filterApplies;
@@ -1464,7 +1464,8 @@
     countUp();
     var day = tab === 'tournaments' && parts[2] === 'day' && /^\d+$/.test(parts[3] || '')
       ? document.getElementById('tournament-day-' + parts[3]) : null;
-    if (day && keep !== true) { day.focus({ preventScroll: true }); day.scrollIntoView(); }
+    if (tab === 'ff2026' && arg === 'cards') document.getElementById('ff-cards').scrollIntoView();
+    else if (day && keep !== true) { day.focus({ preventScroll: true }); day.scrollIntoView(); }
     else if (keep !== true) window.scrollTo(0, 0);
   }
   document.addEventListener('input', function (ev) {
