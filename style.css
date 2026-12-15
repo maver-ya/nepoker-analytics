@@ -591,6 +591,8 @@ td.l a.pa .av{margin-right:0}
 .ff-stats b{display:block;font-size:28px;font-weight:900;line-height:1.2}
 .ff-stats span{font-size:11px;line-height:1.2;display:block;margin-top:4px}
 .ff-fact{font-size:17px;font-weight:650;line-height:1.35;margin:22px 0 12px}
+.ff-details{font-size:15px;line-height:1.4;padding-left:19px;margin:0 0 22px;position:relative}
+.ff-details li{margin:0 0 10px;padding-left:3px}
 .ff-joke{font-size:15px;line-height:1.4;margin:0 0 24px}
 .ff-bottom{display:flex;justify-content:space-between;font-size:12px;font-weight:850;margin-top:auto;padding-top:18px}
 .ff-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 2px}

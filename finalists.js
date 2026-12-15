@@ -34,10 +34,35 @@
     rows.push({ name: 'Никита Yellow', rating: null, rank: null });
     return rows;
   }
+  function details(data, name) {
+    var player = data.players[name] || {}, list = player.list || [];
+    var tournaments = new Map(data.tournaments.map(function (t, i) { return [t.id, { year: t.year, order: i }]; }));
+    var runs = list.filter(function (r) { return tournaments.get(r.t)?.year === 2026; })
+      .sort(function (a, b) { return tournaments.get(a.t).order - tournaments.get(b.t).order; });
+    var facts = [], tables = runs.filter(function (r) { return r.place <= 9; }).length;
+    if (runs.length) {
+      facts.push('Топ-9 в 2026: ' + tables + ' из ' + runs.length + ' выступлений (' + Math.round(tables / runs.length * 100) + '%).');
+      facts.push('Последние ' + Math.min(3, runs.length) + ' выступления: ' + runs.slice(-3).map(function (r) { return r.short + ' — ' + r.place + '-е'; }).join('; ') + '.');
+    }
+    var comeback = runs.filter(function (r) { return r.delta > 0 && r.stack_rank > 0; }).sort(function (a, b) { return b.delta - a.delta; })[0];
+    if (comeback) facts.push('Камбэк 2026: ' + comeback.short + ', ' + comeback.stack_rank + '-й стек → ' + comeback.place + '-е место (+' + comeback.delta + ' позиций).');
+    var previous = list.find(function (r) { return r.t === 'FF25'; });
+    var past = list.filter(function (r) { return tournaments.get(r.t)?.year === 2025; }).sort(function (a, b) { return a.place - b.place; });
+    if (previous) facts.push('Финал финалистов 2025: ' + previous.place + '-е место.');
+    else if (past.length) facts.push('Лучшее место в базе за 2025: ' + past[0].place + '-е, ' + past[0].short + '.');
+    else if (runs.length) {
+      var best = runs.slice().sort(function (a, b) { return a.place - b.place; })[0];
+      facts.push('Лучшее место 2026: ' + best.place + '-е из ' + best.of + ', ' + best.short + '.');
+    }
+    var passport = player.passport || {};
+    if (passport.first && /^\d{4}-\d{2}-\d{2}$/.test(passport.first)) facts.push('Первое посещение по анкете: ' + passport.first.split('-').reverse().join('.') + '.');
+    if (passport.hand) facts.push('Любимая рука по анкете: ' + passport.hand + '.');
+    return { runs: runs, facts: facts };
+  }
   function render(data) {
     var rows = roster(data);
     var h = '<section class="ff-hero"><span class="ff-eyebrow">неПокер · Циферблат · 19 декабря 2026</span><h1>Год сыгран.<br>Финал впереди.</h1><p>19 лучших по рейтингу. Один действующий чемпион. Один новый трофей.</p><p>Никита Yellow возвращается защищать титул. Семён идёт после двух побед подряд. Богдан привёз первое место рейтинга. Остальным тоже есть что предъявить за столом.</p><a class="ff-jump" href="#ff2026/cards">Знакомимся с участниками ↓</a></section>';
-    h += '<p class="note">Состав по рейтингу 2026 и чемпионской квоте. Статистика карточек — финальные турниры 2026, включая однодневные. Факты 2025 года подписаны отдельно. Каждый PNG — 1080 × 1350.</p>' +
+    h += '<p class="note">Состав по рейтингу 2026 и чемпионской квоте. Статистика карточек — финальные турниры 2026, включая однодневные. Факты 2025 года подписаны отдельно. Анкетные сведения — из профилей игроков. Каждый PNG — 1080 × 1920.</p>' +
       '<button class="btn" type="button" id="ff-download-all">Скачать все 20 карточек · ZIP</button>' +
       '<p class="note" role="status" id="ff-status"></p>' +
       '<section class="ff-poster"><h2>Все участники на одной афише</h2>' +
@@ -46,8 +71,7 @@
       '"></canvas><button type="button" class="btn" id="ff-poster-download">Скачать афишу · PNG</button>' +
       '<p class="note">1600 × 2000 · все 20 участников</p></section><div class="ff-grid" id="ff-cards">';
     rows.forEach(function (row, i) {
-      var story = stories[row.name], p = data.players[row.name];
-      var runs = (p?.list || []).filter(function (r) { return data.tournaments.find(function (t) { return t.id === r.t; })?.year === 2026; });
+      var story = stories[row.name], info = details(data, row.name), runs = info.runs;
       var medals = runs.filter(function (r) { return r.place <= 3; }).length, color = colors[i % colors.length];
       if (!story) story = ['Твой финал года', 'Место среди 19 лучших игроков рейтинга 2026.', 'Рейтинг уже сказал своё слово. Теперь очередь карт.'];
       h += '<article class="ff-item"><div class="ff-card" style="--ff-bg:' + color[0] + ';--ff-ink:' + color[1] + '">' +
@@ -55,16 +79,17 @@
         '<p class="ff-role">' + (row.rank ? 'МЕСТО В РЕЙТИНГЕ' : 'ДЕЙСТВУЮЩИЙ ЧЕМПИОН') + '</p>' +
         '<h2>' + esc(data.display[row.name] || row.name) + '</h2><p class="ff-title">' + esc(story[0]) + '</p>' +
         '<div class="ff-stats"><div><b>' + (row.rating ?? '2025') + '</b><span>' + (row.rating ? 'очков рейтинга' : 'год чемпионства') + '</span></div><div><b>' + runs.length + '</b><span>финалов в 2026</span></div><div><b>' + medals + '</b><span>призовых в 2026</span></div></div>' +
-        '<p class="ff-fact">' + esc(story[1]) + '</p><p class="ff-joke">' + esc(story[2]) + '</p><div class="ff-bottom">неПокер ♠ <span>19.12.2026</span></div></div>' +
+        '<p class="ff-fact">' + esc(story[1]) + '</p><ul class="ff-details">' + info.facts.map(function (fact) { return '<li>' + esc(fact) + '</li>'; }).join('') + '</ul><p class="ff-joke">' + esc(story[2]) + '</p><div class="ff-bottom">неПокер ♠ <span>19.12.2026</span></div></div>' +
         '<div class="ff-actions"><a href="#players/id:' + data.player_directory.ids[row.name] + '">Профиль игрока</a><button type="button" class="chip" data-ff-png="' + i + '">Скачать PNG</button></div></article>';
     });
     return h + '</div>';
   }
   function cardBlob(data, index) {
     var row = roster(data)[index], story = stories[row.name] || ['Твой финал года', 'В числе лучших по рейтингу 2026.', 'Следующий ход — за тобой.'];
-    var cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350;
+    var info = details(data, row.name);
+    var cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920;
     var c = cv.getContext('2d'), palette = colors[index % colors.length], dark = palette[1];
-    c.fillStyle = palette[0]; c.fillRect(0, 0, 1080, 1350);
+    c.fillStyle = palette[0]; c.fillRect(0, 0, 1080, 1920);
     c.globalAlpha = .12; c.fillStyle = dark;
     for (var i = 0; i < 4; i++) { c.beginPath(); c.arc(1070, 150 + i * 120, 420 - i * 55, 0, Math.PI * 2); c.fill(); }
     c.globalAlpha = 1; c.fillStyle = dark;
@@ -83,14 +108,15 @@
     text(row.rank ? 'МЕСТО В РЕЙТИНГЕ' : 'ДЕЙСТВУЮЩИЙ ЧЕМПИОН', 25, 800, 64, 395, 950, 34);
     var y = text(data.display[row.name] || row.name, 76, 900, 60, 490, 950, 84);
     y = text(story[0], 38, 700, 64, y + 6, 940, 48);
-    var runs = data.players[row.name].list.filter(function (r) { return data.tournaments.find(function (t) { return t.id === r.t; })?.year === 2026; });
+    var runs = info.runs;
     var stats = [[row.rating ?? 2025,row.rating ? 'очков рейтинга' : 'год чемпионства'],[runs.length,'финалов в 2026'],[runs.filter(function(r){return r.place<=3;}).length,'призовых в 2026']];
     y = Math.max(y + 50, 735);
     stats.forEach(function (stat, i) { text(stat[0], 56, 900, 64 + i * 325, y, 305, 62); text(stat[1], 23, 600, 64 + i * 325, y + 39, 305, 30); });
     y = text(story[1], 34, 650, 64, y + 125, 950, 45);
-    text(story[2], 32, 500, 64, Math.max(y + 24, 1050), 950, 43);
-    text('неПокер ♠', 30, 850, 64, 1285, 600, 38);
-    text('19.12.2026', 28, 700, 820, 1285, 240, 38);
+    info.facts.forEach(function (fact) { y = text('• ' + fact, 30, 600, 64, y + 18, 950, 40); });
+    text(story[2], 32, 500, 64, y + 28, 950, 43);
+    text('неПокер ♠', 30, 850, 64, 1855, 600, 38);
+    text('19.12.2026', 28, 700, 820, 1855, 240, 38);
     return new Promise(function (resolve, reject) {
       cv.toBlob(function (blob) {
         if (blob) resolve(blob);
