@@ -580,33 +580,37 @@ td.l a.pa .av{margin-right:0}
 .ff-jump{display:inline-block;background:#c5ff00;color:#251047;font-weight:800;padding:12px 18px;border-radius:30px;text-decoration:none;margin-top:12px}
 .ff-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 20px;scroll-margin-top:100px}
 .ff-item{min-width:0}
-.ff-card{background:var(--ff-bg);color:var(--ff-ink);padding:26px;border-radius:16px;position:relative;overflow:hidden;min-height:660px;display:flex;flex-direction:column}
-.ff-card:before{content:"";position:absolute;right:-110px;top:70px;width:300px;height:300px;border:36px double currentColor;border-radius:50%;opacity:.1;pointer-events:none}
-.ff-kicker{font-size:11px;font-weight:850;letter-spacing:.09em;z-index:1}
-.ff-rank{font-size:132px;font-weight:950;line-height:1.04;letter-spacing:-.08em;margin:20px 0 0;z-index:1}
-.ff-role{font-size:11px;font-weight:800;letter-spacing:.05em;margin:0 0 26px}
-.ff-card h2{color:inherit;font-weight:900;font-size:36px;line-height:1.03;letter-spacing:-.04em;margin:0;overflow-wrap:anywhere;z-index:1}
-.ff-title{font-size:19px;font-weight:750;margin:10px 0 20px}
-.ff-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:14px 0;border-top:1px solid currentColor;border-bottom:1px solid currentColor}
-.ff-stats b{display:block;font-size:28px;font-weight:900;line-height:1.2}
-.ff-stats span{font-size:11px;line-height:1.2;display:block;margin-top:4px}
-.ff-fact{font-size:17px;font-weight:650;line-height:1.35;margin:22px 0 12px}
-.ff-details{font-size:15px;line-height:1.4;padding-left:19px;margin:0 0 22px;position:relative}
-.ff-details li{margin:0 0 10px;padding-left:3px}
-.ff-joke{font-size:15px;line-height:1.4;margin:0 0 24px}
-.ff-bottom{display:flex;justify-content:space-between;font-size:12px;font-weight:850;margin-top:auto;padding-top:18px}
+.ff-card{box-sizing:border-box;background:var(--ff-bg);color:var(--ff-ink);padding:28px;border-radius:20px;position:relative;overflow:hidden;height:840px;display:grid;grid-template-rows:24px 84px 104px 190px 136px 74px 20px;gap:14px;align-content:space-between}
+.ff-card:before{content:"";position:absolute;right:-140px;top:80px;width:340px;height:340px;border:32px double currentColor;border-radius:50%;opacity:.07;pointer-events:none}
+.ff-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10px;font-weight:850;letter-spacing:.04em;position:relative}
+.ff-ticket{border:1px solid currentColor;border-radius:30px;padding:5px 8px;white-space:nowrap;letter-spacing:0}
+.ff-card h2{color:inherit;font-weight:750;font-size:32px;line-height:1.12;letter-spacing:-.025em;margin:0;align-self:center;position:relative;overflow-wrap:normal}
+.ff-title{font-size:44px;font-weight:950;line-height:1.02;letter-spacing:-.045em;margin:0;position:relative;align-self:center;text-wrap:balance}
+.ff-label{display:block;font-size:10px;font-weight:850;line-height:1.3;letter-spacing:.07em;text-transform:uppercase}
+.ff-spotlight{padding:18px;border-radius:14px;background:color-mix(in srgb,var(--ff-ink) 9%,transparent);position:relative}
+.ff-spotlight strong{display:block;font-size:32px;line-height:1.05;font-weight:900;letter-spacing:-.03em;margin:12px 0}
+.ff-spotlight p{font-size:16px;line-height:1.4;margin:0;font-weight:600}
+.ff-bonus{display:grid;grid-template-rows:1fr 1fr;gap:14px;position:relative}
+.ff-bonus>div{border-left:3px solid currentColor;padding-left:13px}
+.ff-bonus p{font-size:15px;line-height:1.35;margin:5px 0 0}
+.ff-joke{font-size:17px;font-weight:750;line-height:1.35;margin:0;align-self:center;position:relative;text-wrap:pretty}
+.ff-bottom{display:flex;justify-content:space-between;font-size:12px;font-weight:850}
 .ff-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 2px}
 .ff-teaser{display:grid;gap:6px;padding:20px 24px;margin:0 0 16px;border-radius:16px;background:#c5ff00;color:#251047;text-decoration:none}
 .ff-teaser b{font-size:22px;line-height:1.15}
 .ff-teaser span{font-size:14px}
 .ff-poster{margin:24px 0 32px}
 .ff-poster canvas{display:block;width:100%;max-width:720px;height:auto;border-radius:16px;margin:12px auto 16px}
+@media(max-width:900px){
+ .ff-grid{grid-template-columns:minmax(0,1fr);max-width:600px;margin-inline:auto}
+}
 @media(max-width:640px){
  .ff-grid{grid-template-columns:minmax(0,1fr)}
  .ff-hero{padding:26px 20px}
  .ff-hero p{font-size:15px}
- .ff-card{padding:24px;min-height:640px}
- .ff-card h2{font-size:33px}
+ .ff-card{padding:24px;height:840px}
+ .ff-card h2{font-size:30px}
+ .ff-title{font-size:39px}
 }
 .day-heading{scroll-margin-top:110px}
 .hbtn[hidden]{display:none}
@@ -649,3 +653,16 @@ td.l a.pa .av{margin-right:0}
 .dstats div{background:var(--soft);border-radius:10px;padding:8px 10px}
 .dstats b{display:block;font-size:20px;color:var(--head)}
 .dstats span{font-size:12px;color:var(--mute)}
+
+@media(max-width:380px){
+ .ff-card{padding:20px;height:880px;grid-template-rows:26px 84px 108px 214px 150px 82px 20px;gap:12px}
+ .ff-top{font-size:9px;letter-spacing:0}
+ .ff-ticket{padding:5px 6px}
+ .ff-card h2{font-size:29px}
+ .ff-title{font-size:36px}
+ .ff-spotlight{padding:15px}
+ .ff-spotlight strong{font-size:29px}
+ .ff-spotlight p{font-size:15px}
+ .ff-bonus p{font-size:14px}
+ .ff-joke{font-size:16px}
+}
